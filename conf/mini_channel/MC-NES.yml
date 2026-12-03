@@ -25,7 +25,7 @@ runner:
 
 
     policy_file     : 'conf/default_ddpg_policy.yml'
-    policy     : 'best_model'
+    policy          : 'best_model'
     load_agent      :  True
     normalize_input : 'utau'
 
@@ -37,7 +37,7 @@ runner:
 
     random_init     : 6
     rank            : 1
-    agent_run_name  : 20041
+    agent_run_name  : 20011
 
     evaluation      : False
     learnt_policy   : True
@@ -49,13 +49,13 @@ runner:
     reward_fn       : net_gain
     reward_alpha    : 1.0
     reward_beta     : 1.0
-    reward_gamma    : 0.0
+    reward_gamma    : 1.0
 
 
 simulation:
     CASENAME : "phill"
     exeName : 'nek5000'
-    compile_path   : "envs/cases/mini_channel"
+    compile_path   : "envs/cases/mini_channel_Bewley"
     restart_folder : "data/restarts/rs6_mini_Channel"
     TOTCTRL : 220
     nproc   : 32
