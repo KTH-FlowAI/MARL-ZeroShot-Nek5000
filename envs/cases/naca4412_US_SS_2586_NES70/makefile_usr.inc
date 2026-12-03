@@ -1,7 +1,7 @@
 INC_SRC  := ./inc_src
 STAT_SRC := ./stats
 DRL_SRC  := ./drl
-POLICY_SRC := ../naca4412_ref_SS_2570/drl
+POLICY_SRC := ../naca4412_ref_SS_2570_NES70/drl
 $(OBJDIR)/statistics_2D.o        :$(STAT_SRC)/statistics_2D.f;         $(F77) -c $(FL2) -I$(INC_SRC) $< -o $@
 $(OBJDIR)/statistics_2DIO.o      :$(STAT_SRC)/statistics_2DIO.f;       $(F77) -c $(FL2) -I$(INC_SRC) $< -o $@
 $(OBJDIR)/statistics_2D_usr.o    :$(STAT_SRC)/statistics_2D_usr.f;     $(F77) -c $(FL2) -I$(INC_SRC) $< -o $@

@@ -41,7 +41,7 @@ CC="mpicc"
 # generic compiler flags
 G="-I./inc_src -mcmodel=large -std=legacy"
 # pre-processor symbol list
-PPLIST="MPIIO DRL YWDEBUG UTAU NETGAIN"
+PPLIST="MPIIO DRL UTAU NETGAIN"
 # disable/enable profiling (default true)
 IFPROFILING="true"
 # auxilliary files to compile (a makefile_usr.inc provides the build rules)

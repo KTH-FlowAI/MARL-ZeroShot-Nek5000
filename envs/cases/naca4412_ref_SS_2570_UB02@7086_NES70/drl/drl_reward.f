@@ -29,6 +29,13 @@ c=============================================
         ! YW: OCT15 I got a issue regarding the MEMORY
         ! I comment this and will test it on cluster in the future.
         !-----------------
+ccc ##### IMPORTANT NOTE ######
+c The outputs of the reward function DOES NOT correspond to the results reported in the paper. 
+c We use the accumulated turbulence statistics to compute the NES and the other quantities. 
+c The instantaneous reward function is JUST for debugging and testing the DRL loop.
+c And if someone wants to use the instantaneous reward function for TRAINING in the wing, this will be a good starting point.
+ccc ####################
+
 #ifdef NETGAIN
         call compute_netGain_NES(i_evolv)
 #else
@@ -202,8 +209,6 @@ c-----------------------------------------------
 #endif
 
         end subroutine compute_dudy
-
-
 
 c------------------------------------------------------------------
 c Calculate the dUidxj from OLD Statistics 

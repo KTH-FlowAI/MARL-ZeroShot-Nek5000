@@ -16,6 +16,7 @@ c=============================================
         include "TSTEP"
         include 'PARALLEL'
         include 'INPUT'
+        include 'POLICY'
 c=============================================
 c       Function
 c=============================================
@@ -33,6 +34,7 @@ c-----------------------------------------------
             ! call wall_aft_vel               ! TEST the actutation on the wall 
             call recv_Actions() 
             call nekgsync()
+            if (pol_ifrec) pol_icyc = pol_icyc + 1
       
       ! Zero-net-mass-flux 
       if (int(PARAM(90)).gt.0) then 
@@ -59,6 +61,7 @@ c=============================================
       include 'INPUT'
       include 'PARALLEL'
       include 'DRL'         
+      include 'POLICY'
       include 'mpif.h'
       integer k,il,jl        ! Iteration
       integer len,recctrl ! Flag for counting 
@@ -117,6 +120,7 @@ c=============================================
             iy=info_agt(4,il)
             iz=info_agt(5,il)
             act_i=act_buffer(il)
+            pol_hold(il)=act_i
             ! ACTIONS(ix,iy,iz,fceid,lclid)=act_buffer(il)
             ! YW Modified Nov 4th 2024, NO NEED of FACE!
             act_buff(ix,iy,iz,lclid)=act_i
