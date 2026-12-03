@@ -1,0 +1,91 @@
+# Embedded NES evaluation with 70-field actuator-cost statistics.
+# Preserves the parent policies, regions, update cadence and baseline restart.
+# Fields 67-70 contain Bewley and Hasegawa pressure/kinetic costs.
+
+embedded:
+    enabled: true
+    net_precision: 8
+    # At 4,096 ranks, recording every cycle for this 10M-cycle production
+    # budget would be excessive.  Override to 1 for a short smoke test.
+    rec_freq: 1000
+    rec_bufsize: 1000
+    # Fresh evaluation; pass --resume only when continuing this run.
+    resume: false
+    coupled_recorder: true
+
+runner:
+    # Keep the production evaluation budget from the coupled configuration.
+    # Preparation derives simulation.numSteps = nb_interactions * ndrl.
+    nb_interactions: 10_000_000
+    random_init: -2
+    rank: 1
+
+    # Must differ from the coupled run so META's RUN_PATH cache and outputs
+    # cannot be overwritten by a solo test.
+    case_name: "naca4412_ref_NES_2570_NES70"
+    evaluation: true
+    learnt_policy: true
+
+    # The region table is consumed directly by the embedded exporter; do not
+    # duplicate it under embedded.*.
+    agent_ctrl_area: [[0.23, 0.40], [0.4, 0.5], [0.5, 0.72]]
+    agent_ctrl_side: ["SS", "SS", "SS"]
+    agent_run_name:
+        - "archived_lc_omega1_SS_BASE_nes"
+        - "archived_lc_omega2_SS_BASE_nes"
+        - "archived_lc_omega3_SS_BASE_nes"
+    policy:
+        - "eval_model_omega1_SS_BASE_nes"
+        - "eval_model_omega2_SS_BASE_nes"
+        - "eval_model_omega3_SS_BASE_nes"
+    RL_algorithm: ["TD3", "TD3", "TD3"]
+    source_solvers: ["nek", "nek", "nek"]
+    u_tau: [1.0, 1.0, 1.0]
+    dUdy: [920.54, 749.91, 543.64]
+    action_bounds: [[-1.0, 1.0], [-1.0, 1.0], [-1.0, 1.0]]
+    drl_steps: [5, 7, 9]
+
+    vars_record: true
+    vars_record_freq: 1
+    vars_io_freq: 100
+    size_history: 10
+    reward_fn: net_gain
+    reward_alpha: 1.0
+    reward_beta: 1.0
+    reward_gamma: 1.0
+
+simulation:
+    CASENAME: 'naca_wing'
+    solver_version: 'v17'
+    # Built by: bash utils/compile_case.sh --path envs/cases/naca4412_ref_SS_2570_NES70 --solver raw
+    exeName: 'nek5000_solo'
+    compile_path: 'envs/cases/naca4412_ref_SS_2570_NES70'
+    restart_folder: 'data/restarts/rs8_naca4412_200k_ref'
+    shared_data_path: 'data/simulations/naca4412_200k'
+    shared_data_link: true
+
+    TOTCTRL: 5000
+    nproc: 4096
+    ndrl: 9
+    znmf_avg: 1
+    target_cfl: 2.0
+
+    # Preserve the parent's v17 physics and I/O parameters.
+    numSteps: 90_000_000   # overwritten from nb_interactions * ndrl at prepare time
+    dt: -1.5e-05
+    writeInterval: 15000
+    writeLA2: 15000
+    p_residualTol: 1.0e-5
+    v_residualTol: 1.0e-8
+    density: 1.0
+    viscosity: -2.0e5
+    READCHKPT: 1
+    CHKPFNUMBER: 6
+    CHKPINTERVAL: 5000
+    AVSTEP: 10
+    IOSTEP: 5000
+
+
+logging:
+    # [YW] Note the change of log path here!
+    policy_dir: './data/policies_meta_wing_nes/'

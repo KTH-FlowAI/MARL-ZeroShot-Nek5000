@@ -19,7 +19,7 @@ runner:
     rescale_actions : True
     learning_rate   : 1e-3
     batch_size      : 2048        # Since we have more envs, this should be sufficiently large
-    buffer_size     : 20_000_000
+    buffer_size     : 40_000_000 # Consistent with the table in SI
     learning_starts : 100
     tau             : 0.005
     
@@ -28,7 +28,7 @@ runner:
     load_agent      :  True
     normalize_input : 'utau'   # Between None, utau, std, maxmin
 
-    seed : 1998
+    seed : 1998  
 
     custom_buffer  : False
     keep_frac      : 0.25 
@@ -58,7 +58,7 @@ simulation:
     CASENAME : "tcf"
     #I/O
     exeName : 'nek5000'
-    compile_path   : "envs/cases/lc_n7"
+    compile_path   : "envs/cases/lc_n7_Bewley"
     restart_folder : "data/restarts/rs6_lc_noresize_reth365"
     shared_data_path: 'data/simulations/large_channel'
     shared_data_link: true

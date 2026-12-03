@@ -57,6 +57,8 @@ simulation:
     CASENAME: 'naca_wing' 
     exeName : 'nek5000'
     compile_path   : "envs/cases/naca0012_200k_NES70"
+    # We refer to the 
+    # https://huggingface.co/datasets/dynamicslab/HydroGym-environments/tree/main/NACA0012_3D_Re200000_AOA0/restart_files_skipTransient
     restart_folder : "data/restarts/rs8_naca0012_DRL_261028"
     shared_data_path : "data/simulations/naca0012_200k_30mode"
     solver_version : "v17"

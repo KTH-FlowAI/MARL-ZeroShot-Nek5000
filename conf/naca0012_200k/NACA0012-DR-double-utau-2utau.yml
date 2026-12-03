@@ -16,7 +16,7 @@ runner:
     random_init     : -2  # -1==No Shuffle, use the No.init = RANK; -2==NOT Cover the current restart file
     rank            : 1 # ID of test case and restart file to use 
 
-    case_name       : "naca0012_new_double_constant_utau" 
+    case_name       : "naca0012_double_constant_utau" 
 
     agent_ctrl_area :  [[0.23,0.87],]  # Tricks: use a smaller lower bound and larger upper bound, as the code will adopt the actual minimal.
     agent_ctrl_side : ["SS",] # SS for suction side
@@ -57,9 +57,7 @@ simulation:
     CASENAME: 'naca_wing' 
     exeName : 'nek5000'
     compile_path   : "envs/cases/naca0012_200k_2utau_NES70"
-    # restart_folder : "data/restarts/rs8_naca0012_DRL_261028"
-    ## initially used the restart from DRL run, 
-    ## But using the t=28 uncontrolled would have the same outcomes
+    # We refer to: https://huggingface.co/datasets/dynamicslab/HydroGym-environments/tree/main/NACA0012_3D_Re200000_AOA0/restart_files
     restart_folder : "data/restarts/rs8_naca0012_N7" 
     shared_data_path : "data/simulations/naca0012_200k_30mode"
     solver_version : "v17"
