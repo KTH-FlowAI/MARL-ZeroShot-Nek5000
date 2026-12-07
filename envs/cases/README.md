@@ -4,13 +4,32 @@
 
 ## `pw_mini_channel`: The reward consider the pressure-velocity correlation and cubic of energy input.
 
-## `lc_n7`: large channel setup of modernate Re 
+## Type-II channel training cases
+
+The main paper training configurations use `lc_n7`, `lc_n11`, and
+`lc_extra_n11`. Both signed fluxes are averaged over x and z before their
+magnitudes are taken, followed by time averaging:
+`Pp = mean_t(abs(mean_xz(p_prime*v)))` and
+`Pk = rho/2 * mean_t(abs(mean_xz(v**3)))`.
+
+These active cases restore the legacy channel sources from `envs/exp_cases`
+and correct the kinetic averaging order to match the paper's Type-II formula.
+Commit `f6d6268` moved the pressure-work absolute value after averaging;
+the archived kinetic term still took its absolute value before averaging.
+The archived source copies are retained for provenance.
+
+The mesh definitions use 10 x 8 x 9 elements with 8 or 12 GLL nodes per edge,
+and 12 x 9 x 11 elements with 12 nodes for `lc_extra_n11`, respectively.
+Build fresh executables before using the restored cases; archived binaries
+are not copied. Their case READMEs give build commands.
 
 ## Bewley channel variants
 
 Each copy preserves its parent's setup and corrects actuator power by taking
 local absolute values before spatial/time averaging. Raw statistics retain
 fields 1–44 and append pressure/kinetic costs as fields 45/46.
+These variants retain the Type-I convention for deterministic evaluation;
+they are separate from the Type-II training cases above.
 
 - [lc_n7_Bewley](lc_n7_Bewley/README.md)
 - [lc_n11_Bewley](lc_n11_Bewley/README.md)

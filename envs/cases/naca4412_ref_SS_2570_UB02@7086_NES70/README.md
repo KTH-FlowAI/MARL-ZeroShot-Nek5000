@@ -48,6 +48,12 @@ allocated element slots, and retain the existing uniform-span GLL weights.
 
 ## DRL recorder
 
+The online recorder's reward results are **NOT assessed in the paper**.
+They only demonstrate the entire closed-loop pipeline: sensing, policy
+inference, actuation, and reward feedback/recording. The recorder's shear
+proxy and normalization are not the paper's local or integral wing NES;
+those metrics require the separate physical post-processing.
+
 The existing three slots remain `rwd_tau`, `rwd_pw`, `rwd_v3`; the binary
 recorder/MPI format is unchanged. `nes_reward_model=1` in `inc_src/NES`
 selects **Bewley** costs by default; set it to 2 and rebuild to record

@@ -1,0 +1,7 @@
+.state
+makefile
+tcf.f
+nek5000
+nek5000_solo
+obj/
+*.a

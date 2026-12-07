@@ -1,5 +1,8 @@
 c-----------------------------------------------------------------------
       subroutine compute_netGain_NES(i_evolv)
+c Online recorder rewards are NOT assessed in the paper. They only
+c demonstrate the entire closed-loop pipeline, including reward feedback.
+c The recorder shear proxy is not the paper's local/integral wing NES.
 c Bewley, Moin & Temam (2001), JFM 447, p.218:
 c Default recorder: Bewley costs; both definitions always saved in STS.
 c Nek pressure is mechanical pressure; phi includes applied background
