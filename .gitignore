@@ -15,6 +15,15 @@
 !/data/policies_meta_wing_nes/**
 !/data/policies_naca_wing_0012_dr/
 !/data/policies_naca_wing_0012_dr/**
+
+# Local editor settings, scratch files, and test scripts.
+/.vscode/
+/temp/
+/utils/test_*.py
+
+# Local simulation notes.
+/data/simulations/naca0012_200k_30mode/README.md
+/data/simulations/naca4412_200k/README.md
 *mask*
 !runs/readme.md
 !data/readme.md
