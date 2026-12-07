@@ -1,16 +1,141 @@
-# NEK5000 multi-agent reinforcement learning for power saving
+# Nek5000 multi-agent reinforcement learning for power saving
 
-Train and evaluate flow controllers with Python/Stable-Baselines3 coupled to
-NEK5000, or evaluate an exported policy directly inside Nek. The repository
-contains channel and wing cases, classical controllers, reward monitoring, and
-tools for processing solver time series and recorded policy trajectories.
+Train flow-control policies in turbulent channels and deploy them on wing
+boundary layers. This repository couples the Nek5000 flow solver to
+Python/Stable-Baselines3 for multi-agent reinforcement learning (MARL), and
+also supports evaluating exported policies directly inside Nek.
+
+The research workflow is described in **[Physics-guided surrogate learning
+enables zero-shot control of turbulent wings](https://arxiv.org/abs/2604.09434)**
+by Yuning Wang, Pol Suárez, Mathis Bode, and Ricardo Vinuesa (2026).
+
+Start with [the paper-to-code guide](#connection-to-the-paper) and
+[the control loop](#how-the-code-works), then follow
+[setup](#setup), [compilation](#compile-a-case), and either
+[coupled training](#coupled-training-and-evaluation) or
+[Nek-only evaluation](#nek-only-evaluation-embedded-policy).
+
+## Connection to the paper
+
+The paper trains controllers in inexpensive turbulent channel-flow (TCF)
+surrogates, then transfers them to a NACA4412 wing at $Re_c=2\times10^5$ and
+$5^\circ$ angle of attack. Each surrogate represents one chordwise block
+$\Omega_i$. The main configuration matches the local momentum-thickness
+Reynolds number $Re_\theta$ and shape factor $H_{12}$ of a wing with uniform
+suction at $0.2\%\,U_\infty$. **Zero-shot** means the policies undergo no
+additional learning on the wing; reference wing statistics are still needed
+for matching and scaling. See [Figure 1 and Methods](https://arxiv.org/html/2604.09434v3).
+
+Here, a surrogate is a **Nek5000 channel simulation**. The neural network is
+the controller that maps local velocity observations to wall blowing/suction.
+The supplied YAML files encode the chosen surrogate parameters; this
+repository does not automatically fit a surrogate to a new wing.
+
+### Find the corresponding cases
+
+The following training configurations map to the surrogate names in
+[Tables 1–2 of the paper](https://arxiv.org/html/2604.09434v3).
+`BASE` folders cover the no-suction reference study; `US02` folders contain
+the surrogates for the suction-modified wing. `BDF` denotes **body-force
+damping**, implemented in [bdforce.f](envs/cases/lc_n7/bdforce.f) and configured
+by `simulation.ys_bdf`, `amp_bdf`, and `ret_bdf`.
+
+| Paper surrogate | Training YAML | Channel source (`simulation.compile_path`) |
+| --- | --- | --- |
+| TCF-1 | [omega1_BASE](conf/omega1_BASE/lc-omega1-SS-nes-org.yml) | `envs/cases/lc_n7` |
+| TCF-2 | [omega2_BASE](conf/omega2_BASE/lc-omega2-SS-nes-org.yml) | `envs/cases/lc_n7` |
+| TCF-3 | [omega3_BASE](conf/omega3_BASE/lc-omega3-SS-nes.yml) | `envs/cases/lc_n11` |
+| TCF-BDF-1 | [omega1_US02](conf/omega1_US02/lc-omega1-SS-US02-nes-org.yml) | `envs/cases/lc_n7` |
+| TCF-BDF-2 | [omega2_US02](conf/omega2_US02/lc-omega2-SS-US02-nes-org.yml) | `envs/cases/lc_n7` |
+| TCF-BDF-3 | [omega3_US02](conf/omega3_US02/lc-omega3-SS-US02-nes-org.yml) | `envs/cases/lc_n11` |
+| TCF-BDF-4 | [omega4_US02](conf/omega4_US02/lc-omega4-SS-US02-nes-org.yml) | `envs/cases/lc_extra_n11` |
+
+To follow one policy through the implementation, start with `omega1_US02`
+above, then its [solo evaluation config](conf/omega1_US02/solo/nes.yml), and
+finally the [four-region wing config](conf/naca4412_200k/NACA4412-US-SS-2586-NES70.yml).
+The wing config selects one archived TD3 checkpoint per region through
+`runner.agent_run_name` and `runner.policy`, under `logging.policy_dir`.
+`runner.agent_ctrl_area` assigns regions and `runner.drl_steps` sets each
+region's update interval in control cycles. Checkpoints from a new training
+run must be selected and staged explicitly before deployment.
+
+The paper reports **11.1% total-drag reduction and 10.9% integral net-energy
+saving** for DRL with suction, versus **8.9% and 8.8%** for opposition control
+with suction, relative to the uncontrolled wing.
+These are [paper results](https://arxiv.org/abs/2604.09434), not expected
+outputs of a short example run.
+
+The checkout also contains minimal-channel examples, NACA0012 cases, alternative
+observations/rewards, and embedded-inference tools. For paper comparisons,
+use the mapped cases and check the [reward conventions](#rewards): Type-II
+channel training, Type-I deterministic evaluation, and wing energy-budget
+post-processing have different roles. **The online wing recorder's scalar
+reward is a pipeline diagnostic; it is not the paper's wing NES.** Large
+restart datasets and matching policy files are required for production runs.
+
+## How the code works
+
+Each controlled wall location is an agent with a local observation and a
+scalar wall-normal action. Within one channel simulation, these agents
+share a policy and contribute experience to the same learner. PettingZoo
+represents the agents, SuperSuit exposes them to Stable-Baselines3 as a
+vector environment, and Nek advances the shared flow. Agent count and MPI
+rank count are therefore different quantities.
+
+```mermaid
+flowchart LR
+    F["Nek5000 flow"] --> S["Off-wall velocity fluctuations"]
+    S --> P["Shared policy: local observation to action"]
+    P --> A["Wall blowing/suction with zero-net-flux correction"]
+    A --> F
+    F --> R["Wall shear and actuation-power terms"]
+    R --> L["TD3 update during channel training"]
+    L --> P
+```
+
+One coupled control step proceeds as follows:
+
+1. **Sense:** Nek interpolates velocity fluctuations at `simulation.y_sensing`.
+   The main channel configs use two inputs, `[u', v']`, at $y^+=15$;
+   `runner.normalize_input: utau` divides them by the reference friction velocity.
+2. **Act:** the shared actor predicts one action per agent. Python applies the
+   configured amplitude scaling and sends the actions over MPI. Nek maps them
+   to wall nodes and applies the zero-net-mass-flux (ZNMF) correction when
+   `simulation.znmf_avg: 1`.
+3. **Advance:** Nek integrates `simulation.ndrl` CFD steps for each control
+   interaction, accumulating wall-shear and actuation-cost terms.
+4. **Learn:** Python forms the reward and returns the next observations to SB3.
+   During TD3 training, experiences enter the replay buffer and update the
+   shared actor and critics. `runner.nb_interactions` sets the episode length;
+   `runner.nb_episodes` sets the training budget.
+5. **Evaluate or transfer:** deterministic evaluation uses the selected actor
+   with fixed weights. Wing evaluation assigns policies to regions through
+   `MetaPolicyRunner`; embedded evaluation exports the actors and performs
+   inference in Fortran.
+
+| Part of the workflow | Start reading here |
+| --- | --- |
+| Prepare run directories, solver parameters, meshes, and restarts | [initial.py](src/initial.py), [initial_meta.py](src/initial_meta.py), [nek_utils.py](src/lib/nek_utils.py) |
+| Build the shared learner and run training | [run.py](src/run.py), [sb3_utils.py](src/lib/sb3_utils.py), [actor/critic architecture](conf/default_ddpg_policy.yml) |
+| Exchange observations, actions, and rewards over MPI | [nek_marl.py](src/nek_marl.py), [channel DRL dispatcher](envs/cases/lc_n7/drl/drl_main.f) |
+| Compute sensing, actuation, and raw reward terms | [drl_state.f](envs/cases/lc_n7/drl/drl_state.f), [drl_action.f](envs/cases/lc_n7/drl/drl_action.f), [drl_reward.f](envs/cases/lc_n7/drl/drl_reward.f) |
+| Apply different frozen policies to wing regions | [eval_meta.py](src/eval_meta.py), [MetaPolicy.py](src/MetaPolicy.py) |
+| Export and evaluate an actor inside Nek | [pol_export.py](src/lib/pol_export.py), [pol_main.f](envs/cases/lc_n7/drl/pol_main.f) |
+
+The YAML separates **`runner`** (learning, policy, reward, and observation/action
+scaling), **`simulation`** (case sources, CFD parameters, mesh, and restart data),
+**`logging`** (output and policy locations), and **`embedded`** (Fortran inference
+and recording). Channel and wing schemas are in
+[configs.py](src/configs.py) and [configs_meta.py](src/configs_meta.py).
+Compilation fixes the solver layout; initialization applies the run settings.
+See the [source guide](src/README.md) for the remaining modules.
 
 ## Setup
 
 Run the commands below from the repository root:
 
 ```bash
-cd /home/yuninw/codes/drl/1_Nek/nek_power_saving
+cd /path/to/nek_power_saving
 ```
 
 Compilation requires Bash, GNU Make, a Fortran compiler, and MPI C/Fortran
@@ -138,7 +263,7 @@ does not support an absolute `restart_folder`.
     --mode evaluate --env-start 5 --nenv 8
 
 # Multi-region wing evaluation
-./execs/wing-run.sh --config conf/naca4412_200k/NACA4412-SHAP-Vel-2540.yml
+./execs/wing-run.sh --config conf/naca4412_200k/exp/NACA4412-SHAP-Vel-2540.yml
 ```
 
 `runner.policy` is the **full checkpoint filename stem**, such as `best_model`
@@ -177,6 +302,11 @@ MPI ranks. It requires the **raw** build (`nek5000_solo`). Initialization sets
 
 # Continue from the newest complete local solver checkpoint
 ./execs/nek-solo-run.sh --config conf/omega1_BASE/solo/nes.yml --resume
+
+# Four-region NACA4412 deployment; requires the corresponding raw wing build,
+# archived policies, mesh, and restart data (production-scale configuration)
+./execs/nek-solo-run.sh \
+    --config conf/naca4412_200k/NACA4412-US-SS-2586-NES70.yml
 ```
 
 The analytic laws are `BL` (constant blowing/suction; zero amplitude gives a
@@ -229,8 +359,10 @@ Choose `runner.reward_fn` in the YAML:
 | `net_gain` | `alpha*R_tau + beta*R_pw + gamma*R_v3` |
 
 The net-gain components measure drag reduction and the pressure-work and
-kinetic-energy costs. Raw values and averaging are computed by the case's
-Fortran reward implementation; weights are applied when forming the reward.
+kinetic-energy costs. `R_tau` is the saving term; `R_pw` and `R_v3` are
+negative cost contributions, so unit weights subtract actuation power from
+the saving. Raw values and averaging are computed by the case's Fortran
+reward implementation; weights are applied when forming the reward.
 Experimental `jfm`/normalised-pressure cases use their own reward variants.
 
 The main channel training configurations use `envs/cases/lc_n7`, `lc_n11`,
@@ -438,3 +570,21 @@ preservation, Python 3.8 compatibility in policy-surface evaluation, and the
 SLURM generator's status message leaking into `--print` script output. Long
 training runs and production wing/large-channel simulations were not run;
 their numerical behavior is not established by these compile and smoke checks.
+
+## Citation
+
+If you use this workflow in research, cite the
+[paper](https://arxiv.org/abs/2604.09434):
+
+```bibtex
+@misc{wang2026physicsguided,
+  title         = {Physics-guided surrogate learning enables zero-shot control of turbulent wings},
+  author        = {Wang, Yuning and Su{\'a}rez, Pol and Bode, Mathis and Vinuesa, Ricardo},
+  year          = {2026},
+  eprint        = {2604.09434},
+  archivePrefix = {arXiv},
+  primaryClass  = {physics.flu-dyn},
+  doi           = {10.48550/arXiv.2604.09434},
+  url           = {https://arxiv.org/abs/2604.09434}
+}
+```
