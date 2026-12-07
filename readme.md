@@ -147,6 +147,12 @@ checkpoints are resolved under `runs/<agent_run_name>/logs/`. Wing meta configs
 use lists in `runner` for regions, checkpoint names, algorithms, scaling, and
 update intervals.
 
+`runner.if_eval` enables the optional deterministic `best_model` selection
+callback, scheduled by `runner.eval_freq`. This is supportive automation for
+users testing policies and seeking faster convergence feedback. Its behavior
+is retained; it is separate from the paper's training-history selection
+protocol and does not guarantee faster convergence.
+
 Use `--dry-run` to inspect commands without launching MPI, and `--help` for
 all flags. Repeated/comma-separated `--config` values run a sweep. For example,
 `--extra "runner.seed=7 runner.nb_episodes=10"` supplies configuration overrides.
@@ -227,6 +233,22 @@ kinetic-energy costs. Raw values and averaging are computed by the case's
 Fortran reward implementation; weights are applied when forming the reward.
 Experimental `jfm`/normalised-pressure cases use their own reward variants.
 
+The main channel training configurations use `envs/cases/lc_n7`, `lc_n11`,
+and `lc_extra_n11` with the paper's **Type-II** convention: average the signed
+pressure-work and kinetic-energy fluxes over both homogeneous directions,
+take each magnitude, then average in time. Thus the costs are
+`mean_t(abs(mean_xz(p_prime * v)))` and
+`rho/2 * mean_t(abs(mean_xz(v**3)))`. The separate `*_Bewley` cases retain
+**Type-I** costs for deterministic paper evaluation: local absolute values
+are taken before spatial averaging. Selecting `reward_fn: net_gain` alone
+does not switch between these conventions; the case implements the convention.
+
+The seven main training YAMLs (and the TCF-BDF-3 alternate-seed YAML) specify
+100 episodes. TCF-2 uses 18 solver steps per action at the retained CFD
+timestep of 0.002, the closest integer interval to `Delta t+ = 0.6`:
+`Delta t+ = 0.6161976`, approximately 1540.5 wall-time units per episode.
+The other cases retain their existing actuation intervals.
+
 ```yaml
 runner:
   reward_fn: net_gain
@@ -243,6 +265,14 @@ recompilation. `GAINMONITOR` remains a build flag for the extra reward monitor.
 `compile_script`. For coupled evaluation it must match the Python reward
 mode: one reward buffer for `dudy`, three for `net_gain`. A mismatch can hang
 the MPI exchange. Rebuild after changing the flag.
+
+**Wing recorder scope:** the online wing recorder's reward results are
+**NOT assessed in the paper**. They are provided only to demonstrate the
+entire closed-loop pipeline: sensing, policy inference, actuation, and reward
+feedback/recording. The recorder retains its demonstration shear proxy and
+normalization; its scalar reward is not the local or integral wing NES
+reported in the paper. Paper performance must be assessed through the
+separate flow-statistics and aerodynamic power-budget post-processing.
 
 Channel **evaluation** defaults to `net_gain` with all three weights set to
 `1.0`, overriding the YAML on both initialization and evaluation. Set

@@ -1,5 +1,11 @@
 """
 MARL ENV using NEK5000 (meta-evaluation)
+
+The wing recorder's reward results are NOT assessed in the paper. This
+online reward is only a demonstration of the entire closed-loop pipeline
+(sensing, policy inference, actuation, and reward feedback/recording).
+Its shear proxy and normalization must not be interpreted as the paper's
+local or integral wing NES, which uses separate physical post-processing.
 @yuningw
 """
 
@@ -138,6 +144,8 @@ class parallel_env(ParallelEnv):
         # -----------REWARD--------------
         self.reward_fn = self.conf.runner.reward_fn
         # Baseline Reward
+        # Demonstration baseline only: recorder rewards are NOT assessed
+        # in the paper and do not use its BASE/BASE-US reference profiles.
         self.baseline_dudy = 1.0
         # tau_wall = nu * dUdy; nu = 1/|viscosity| when viscosity < 0 (NEK convention)
         nu = 1.0 / abs(self.conf.simulation.viscosity)
@@ -773,6 +781,9 @@ class parallel_env(ParallelEnv):
 
     def _normalize_reward(self, dudy=None, tau_w=None, pw=None, v3=None):
         """Compute scalar reward from raw Fortran buffers.
+
+        Closed-loop demonstration only; these rewards are NOT assessed in
+        the paper and are not its local/integral wing NES metrics.
 
         'dudy' mode  : R = 1 - dUdy / dUdy_ref
         'net_gain'   : R = alpha*(1 - tau_w/ref) + beta*(-pw/ref) + gamma*(-v3/ref)

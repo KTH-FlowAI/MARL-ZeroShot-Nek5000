@@ -23,6 +23,13 @@ Channel reward selection uses runtime `UPARAM(9)`; wing cases still select the
 reward with the `NETGAIN` build flag. Embedded evaluation needs a raw solver
 build and uses `UPARAM(10)` (v19) or `PARAM(91)` (v17).
 
+The online wing recorder's reward results are **NOT assessed in the paper**;
+they only demonstrate the entire closed-loop pipeline. Its demonstration
+normalization is separate from the paper's wing NES post-processing.
+The deterministic `best_model` callback is optional supportive automation
+for policy testing and convergence feedback, separate from the paper's
+training-history selection protocol.
+
 The policy exporter assumes ReLU hidden activations for learned TD3/DDPG/SAC
 actors; Identity-hidden policies and PPO should use coupled evaluation. See
 [embedded policy details](../temp/docs/embedded_policy.md).

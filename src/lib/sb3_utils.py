@@ -379,6 +379,12 @@ def get_base_env(env):
 def callback_evalenv(conf, env, nAgents, eval_freq):
     """
     Evaluation callback for stable-baselines3
+
+    Optional best_model automation for policy testing and faster convergence
+    feedback. This deterministic evaluation selection is separate from the
+    paper's training-history selection protocol; it is not a convergence
+    guarantee. Keep the existing callback and checkpoint behavior unchanged.
+
     conf: configuration object
     eval_freq: frequency of evaluation (in timesteps)
     """ 
