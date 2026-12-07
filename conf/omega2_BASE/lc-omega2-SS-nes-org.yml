@@ -10,7 +10,7 @@ runner:
     if_eval          : True
     eval_freq        : 2
     
-    nb_episodes     : 200
+    nb_episodes     : 100
     nb_interactions : 2500 # Time steps in 1 episode t^+ = 1500  steps = nb_interact * ndrl 
     train_steps     : 300
     gradient_steps  : 64      # For each training step, how many times we extract the off-policy history from the history buffer with batch size?
@@ -65,7 +65,7 @@ simulation:
     # Generally VERY IMPORTANT
     TOTCTRL : 128       # Be consistent with SIZE
     nproc   : 512 
-    ndrl    : 25        # Steps to update the rewards (t^+=0.6)
+    ndrl    : 18        # Nearest to dt^+=0.6 at dt=0.002: 0.6161976
     znmf_avg: 1           # NEK(1 == open, 0=close,) -1== Naive Average 
     target_cfl: 2.0           # NEK(1 == open, 0=close,) -1== Naive Average 
     retau : 280.0 

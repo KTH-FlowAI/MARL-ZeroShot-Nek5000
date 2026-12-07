@@ -10,7 +10,7 @@ runner:
     if_eval          : True
     eval_freq        : 2
     
-    nb_episodes     : 200
+    nb_episodes     : 100
     nb_interactions : 2500 # Time steps in 1 episode t^+ = 1500  steps = nb_interact * ndrl 
     train_steps     : 300
     gradient_steps  : 64      # For each training step, how many times we extract the off-policy history from the history buffer with batch size?
