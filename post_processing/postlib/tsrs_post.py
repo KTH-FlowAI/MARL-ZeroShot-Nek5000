@@ -214,7 +214,7 @@ def stitch(entry, fields=('u', 'v', 'w', 'p'), dtype='float32',
 
     import sys
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-    import tsrs_stitch                                     # noqa: E402
+    from scripts import tsrs_stitch                         # noqa: E402
 
     result = tsrs_stitch.stitch_case(
         entry['id'], runs_dir=entry['runs_dir'], envs=[entry['env']],

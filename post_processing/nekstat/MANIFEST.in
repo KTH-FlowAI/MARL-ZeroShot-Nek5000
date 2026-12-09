@@ -1,0 +1,12 @@
+include README.md LICENSE
+recursive-include src/nekstat *.py py.typed
+recursive-include configs *.yml
+recursive-include data/dependencies *
+include tmp/Nek1093_dong.tar.gz
+include tmp/nek1072.tar.gz
+recursive-include tmp/01_NEK 01-compile-command compile-script compile.sh SIZE makefile_usr.inc misc.f *.usr *.rea *.re2 *.map
+# Sample result data lives in the repo (data/) but is intentionally not bundled
+# into source distributions to keep them light.
+prune data/ZSTAT
+prune data/reference
+exclude data/int_mesh.mat

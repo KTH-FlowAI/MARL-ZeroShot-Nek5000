@@ -1,0 +1,15 @@
+--- a/jl/fail.c
++++ b/jl/fail.c
+@@ -8,6 +8,12 @@
+ #include "comm.h"
+ 
+ #define nek_exitt FORTRAN_UNPREFIXED(exitt,EXITT)
++/* Fortran exitt terminates the process, just as die's declaration promises. */
++#ifdef __GNUC__
++__attribute__ ((noreturn))
++#endif
++extern void nek_exitt(void);
++
+ void die(int status)
+ {
+ #ifdef NO_NEK_EXITT

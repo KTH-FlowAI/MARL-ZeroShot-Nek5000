@@ -1,0 +1,28 @@
+schema_version: 1
+kind: wall_normal_profile
+preset: naca4412_reference
+capabilities:
+  nek_interpolation: true
+  profile_post: true
+  clcd: true
+npoints: 79420
+bounds:
+  x:
+  - -0.12179637505804715
+  - 1.0330670893344687
+  y:
+  - -0.15049611704948224
+  - 0.22033121890815913
+profile:
+  stations: 209
+  wall_normal_points: 190
+spec_sha256: 460419bfffae99bd89c65b5fa29f6a8cfba3da453988aab04be30c045ffb6df8
+artifacts:
+  x_fort: ZSTAT/x.fort
+  y_fort: ZSTAT/y.fort
+  mat_file: int_mesh.mat
+  figure: null
+  sha256:
+    x_fort: 389cb8ed2bca641f3ef5b951c7e920760696c82614d3b64e58bc351fcd9eb91b
+    y_fort: c46eac4cddbef829adb0b39df5d15d9ea287cbb902d830c1103ad1b365071f05
+    mat_file: 1cfd980d23f70c105100319e4d0e530bc6cc13ad87b3dac6a37e68838d80b35f

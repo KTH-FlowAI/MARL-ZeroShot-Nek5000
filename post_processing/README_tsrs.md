@@ -35,7 +35,10 @@ and resolves the wall units, so the two always speak about the same case in the
 same units. `tsrs_cases.ipynb` is the multi-case comparison — see section 5.
 Section 6 says where everything any of them writes ends up.
 
-Run both from this directory (`post_processing/`), with the project environment:
+The command-line tools live in `scripts/`. The examples below run from this
+directory (`post_processing/`), with the project environment. Their default
+input and output paths are anchored to the repository, so they also work when
+launched by absolute path from another directory:
 
 ```bash
 source ~/.bashrc.miniforge
@@ -51,7 +54,7 @@ This file is usage only.
 ## 1. `tsrs_stitch.py` — raw `pts` → `.npz`
 
 ```bash
-python tsrs_stitch.py --case_id oc-mc-dr --runs-dir ../runs/
+python scripts/tsrs_stitch.py --case_id oc-mc-dr --runs-dir ../runs/
 ```
 
 Writes `tsrs_<CASENAME>.npz` into **every** `env_*` directory of the case.
@@ -105,7 +108,7 @@ env_001: 25 files
 ## 2. `tsrs_eval.py` — `.npz` → figures
 
 ```bash
-python tsrs_eval.py oc-mc-dr --runs-dir ../runs/ --yplus 15
+python scripts/tsrs_eval.py oc-mc-dr --runs-dir ../runs/ --yplus 15
 ```
 
 One **row per case**, one **column per field**, contouring the fluctuation about
@@ -129,13 +132,13 @@ the time mean at a single snapshot.
 
 ```bash
 # compare three cases at the same physical time, at y+ = 15
-python tsrs_eval.py 302000 402032 302999 --yplus 15
+python scripts/tsrs_eval.py 302000 402032 302999 --yplus 15
 
 # the wall plane, on a case whose y_planes include 0; defaults to v and p
-python tsrs_eval.py 302000 --yplus 0
+python scripts/tsrs_eval.py 302000 --yplus 0
 
 # a specific environment, a specific time, custom fields
-python tsrs_eval.py oc-mc-dr --runs-dir ../runs/ --env 2 --yplus 100 \
+python scripts/tsrs_eval.py oc-mc-dr --runs-dir ../runs/ --env 2 --yplus 100 \
        --time 520.0 --fields u,p --head OCMCDR
 ```
 
@@ -177,8 +180,8 @@ defaults.
 ## 3. `tsrs_spectra.py` — spectra and two-point correlations
 
 ```bash
-python tsrs_spectra.py oc-mc-dr --runs-dir ../runs/ --planes 5,15,30
-python tsrs_spectra.py controlled uncontrolled --planes 15   # overlay two cases
+python scripts/tsrs_spectra.py oc-mc-dr --runs-dir ../runs/ --planes 5,15,30
+python scripts/tsrs_spectra.py controlled uncontrolled --planes 15   # overlay two cases
 ```
 
 Cases are given positionally and each becomes a row, so controlled-vs-baseline
@@ -270,13 +273,13 @@ nominal to actual is printed per case.
 
 ```bash
 # uu map, spanwise wavelength against wall distance
-python tsrs_spectra.py mc-noctrl --map-quantity uu --what map
+python scripts/tsrs_spectra.py mc-noctrl --map-quantity uu --what map
 
 # controlled vs uncontrolled, uu and uv side by side
-python tsrs_spectra.py mc-noctrl oc-mc-dr --map-quantity both --what map
+python scripts/tsrs_spectra.py mc-noctrl oc-mc-dr --map-quantity both --what map
 
 # one cell per sample, claiming no resolution the data does not have
-python tsrs_spectra.py oc-mc-dr --map-quantity both --map-style mesh --what map
+python scripts/tsrs_spectra.py oc-mc-dr --map-quantity both --map-style mesh --what map
 ```
 
 The standard wall-turbulence presentation: the ridge traces the energetic scale
@@ -375,8 +378,8 @@ conclusions from.
 ## 4. `tsrs_diag.py` — is this record good enough?
 
 ```bash
-python tsrs_diag.py lc_omega1_SS_oc_solonek --utau 0.0630
-python tsrs_diag.py <case> --what error --blocks 6 --quantity uv
+python scripts/tsrs_diag.py lc_omega1_SS_oc_solonek --utau 0.0630
+python scripts/tsrs_diag.py <case> --what error --blocks 6 --quantity uv
 ```
 
 Prints only; nothing here draws. Five sections, `--what` selects a subset.
@@ -541,7 +544,7 @@ Four producers fill it:
 
 ```bash
 # spectra: one self-contained .npz per spectrum
-python tsrs_spectra.py <case> --results
+python scripts/tsrs_spectra.py <case> --results
 
 # snapshots + spectra + the archived record: tsrs_cases.ipynb, i.e.
 python -c "from postlib import tsrs_post as tp; \

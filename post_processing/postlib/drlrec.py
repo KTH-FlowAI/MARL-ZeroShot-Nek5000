@@ -1,7 +1,7 @@
 """
 Multi-case post-processing of embedded-policy (`drlrec*.bin`) runs.
 
-`post_processing/read_drlrec.py` reads *one* run; this module reads a *list* of
+`post_processing/scripts/read_drlrec.py` reads *one* run; this module reads a *list* of
 them, resolves the physical scalars each run actually used, derives the reward
 decomposition, and writes the outcome to the results tree that
 `utils/collect-results` and `postlib/results.py` define::
@@ -64,14 +64,13 @@ import yaml
 
 from . import results as res
 
-# read_drlrec.py sits in post_processing/, one level above this package, and is
-# not importable as `postlib.read_drlrec`. Putting its directory on the path is
-# what the single-case notebook does too.
+# The reader lives in the sibling scripts/ package. Make it importable from
+# both notebooks in post_processing/ and commands launched elsewhere.
 _POST = Path(__file__).resolve().parent.parent
 if str(_POST) not in sys.path:
     sys.path.insert(0, str(_POST))
-from read_drlrec import load_run                      # noqa: E402
-from read_drlrec import _discover as _discover_records  # noqa: E402
+from scripts.read_drlrec import load_run                      # noqa: E402
+from scripts.read_drlrec import _discover as _discover_records  # noqa: E402
 
 #: `env_001` is an env; `env_001.saved_20260730` is a backup and is not.
 ENV_DIR_RE = re.compile(r'^env_(\d+)$')

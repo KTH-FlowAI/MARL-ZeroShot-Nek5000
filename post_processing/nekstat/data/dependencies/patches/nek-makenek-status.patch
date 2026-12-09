@@ -1,0 +1,8 @@
+--- a/makenek
++++ b/makenek
+@@ -87,4 +87,4 @@
+ source $SOURCE_ROOT/makenek.inc
+ # compile
+ make -j4 -f makefile 2>&1 | tee compiler.out
+-exit 0
++exit ${PIPESTATUS[0]}
