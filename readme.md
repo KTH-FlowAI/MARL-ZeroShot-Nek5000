@@ -434,22 +434,36 @@ after `--`. See [execs/readme.md](execs/readme.md) for the full job interface.
 
 ## Monitoring and post-processing
 
+NekStatsPy is included in [`post_processing/nekstat`](post_processing/nekstat)
+for channel and wing flow-statistics post-processing, including the NES70 wing
+field layout for calculating the net-energy saving (NES). Its Python package, case dependencies, meshes, solver archives,
+and reference data retain their original layout. See the
+[integration notes](post_processing/nekstat/UPSTREAM.md) for the source revision,
+installation, configuration, and validation commands.
+
+Standalone Python tools live in `post_processing/scripts/`; shared analysis
+helpers remain in `post_processing/postlib/`. Their default inputs use the
+repository's `runs/` directory, and figures and tables stay under
+`post_processing/Figs/` and `post_processing/Tables/`. The commands below run
+from the repository root. The former `post_processing/stats/` tools have been
+removed; use NekStatsPy for flow-statistics post-processing.
+
 ```bash
 python utils/monitor_runs.py
 python utils/read-history.py --id 20011 --mean
 tensorboard --logdir runs/20011/train/history/tensorboard
 
 # Export reward-component learning curves as NPZ and MATLAB files
-python post_processing/export_reward_components.py \
+python post_processing/scripts/export_reward_components.py \
     --case 20011=net-gain --format both
 
 # Stitch solver time series and save spectra in the results tree
-python post_processing/tsrs_stitch.py --case_id 20011 --runs-dir runs
-python post_processing/tsrs_spectra.py 20011 --runs-dir runs \
+python post_processing/scripts/tsrs_stitch.py --case_id 20011 --runs-dir runs
+python post_processing/scripts/tsrs_spectra.py 20011 --runs-dir runs \
     --outdir post_processing/Figs --results
 
 # Post-hoc GLL zero-mean action analysis of an embedded evaluation
-python post_processing/znmf_actuation.py lc_omega1_SS_nes_org \
+python post_processing/scripts/znmf_actuation.py lc_omega1_SS_nes_org \
     --support active --policy-map-u-range -6 6 --policy-map-v-range -1 1
 
 # Gather derived data, config, and evaluated model provenance
@@ -494,7 +508,9 @@ envs/solver/                  four Nek solver trees and their archives
 src/                          nek_MARL, meta_MARL, environments, shared utilities
 execs/                        launchers and SLURM job generation
 utils/                        setup, compilation, export, monitoring, archiving
-post_processing/              trajectory, reward, time-series and spectra tools
+post_processing/scripts/      trajectory, reward, time-series and spectra commands
+post_processing/postlib/      shared analysis helpers used by scripts and notebooks
+post_processing/nekstat/      NekStatsPy flow-statistics package and dependencies
 temp/docs/                    detailed implementation/workflow references
 log-files/                    launcher and SLURM logs
 .caches/RUN_PATH_<run>.txt     initialization-to-launcher path handoff
@@ -513,63 +529,6 @@ Post-processing reads the persistent histories and the live `train/history`.
 Completed evaluations retain their evaluated model or exported policy files
 alongside their data; `collect-results` gathers these into the results tree.
 
-## Configuration migration and validation
-
-Some older YAMLs still point to experimental cases under `envs/cases/`, although
-the sources now live in `envs/exp_cases/`. This affects `mini_channel_v`,
-`mini_channel_uv_invest`, and several `lc_*_jfm*` experiments. Update
-`simulation.compile_path` to the actual directory before running them. In
-particular, `conf/mini_channel/MC-nes.yml` needs
-`envs/exp_cases/mini_channel_uv_invest`. Experimental cases do not all support
-embedded mode; check their `compile_script` and policy sources before selecting
-`--solver raw`. Many large-channel/wing restart datasets are external to this
-checkout and must be supplied separately.
-
-For offline policy validation against a local checkpoint:
-
-```bash
-./utils/pol_selftest.sh --ckpt runs/mc_nes_nek/logs/best_model.zip \
-    --config conf/mini_channel/MC-nes.yml
-python post_processing/test_explore.py
-python -m pytest post_processing/test_znmf_actuation.py
-python utils/test_compile_case.py
-```
-
-The self-test uses `gfortran` without Nek/MPI and compares 20,000 observations
-against SB3. It reads scaling settings from the YAML, so the old compile path
-in that particular config does not affect this offline test. The ZNMF test
-command requires `pytest`; the history and compile-wrapper tests also run
-directly without it.
-
-### Validation snapshot: 2026-10-05
-
-Checks were performed in an isolated copy, using the installed MPI/Python
-environment and existing third-party solver libraries:
-
-| Check | Result |
-| --- | --- |
-| All 18 active cases, both `drl` and `raw`, plus `lc_n7_jfm_normp` in both modes | 38 builds passed |
-| Backend switching after the wrapper fix | Channel and v17 wing binaries preserved byte-for-byte |
-| Minimal-channel MPI evaluation | Four interactions each: coupled `dudy`, coupled `net_gain`, and embedded TD3 passed |
-| Embedded actor vs SB3 | 20,000 samples; maximum float64-accumulation action difference `8.759e-8` |
-| Analytic `BL`, `OC`, `OC_U`, and `OC_UVCOMB` actors | Fortran replay passed for 200 samples per law; maximum error below `5e-10` |
-| History, ZNMF/policy-surface, and compile-wrapper regressions | 8 + 4 + 7 checks passed |
-| ZNMF CLI on the embedded run's recorder output | MATLAB export and all four figures generated |
-| Launcher dry runs and SLURM `--print` output | Commands generated; printed scripts pass `bash -n`; no jobs submitted |
-| Configuration schemas | All 98 local simulation YAMLs merged successfully with their schemas |
-
-The audit found **24 configurations with stale `compile_path` values** and
-**86 configurations whose restart folders are absent locally**. Schema
-validation alone does not establish that a run has its inputs. The path
-migration above, the Identity-activation export limitation, and the
-two-component requirement for trajectory action maps remain applicable.
-Absolute restart paths also fail in coupled evaluation; use root-relative paths.
-
-This check fixed compile-wrapper failure reporting/default paths and v17 binary
-preservation, Python 3.8 compatibility in policy-surface evaluation, and the
-SLURM generator's status message leaking into `--print` script output. Long
-training runs and production wing/large-channel simulations were not run;
-their numerical behavior is not established by these compile and smoke checks.
 
 ## Citation
 

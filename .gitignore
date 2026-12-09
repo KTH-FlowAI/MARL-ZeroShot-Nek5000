@@ -35,7 +35,6 @@ ucx_mpi/
 miniforge3/
 *log*
 *DATA*
-/post_processing/stats/int_fld
 *.o
 # Python bytecode caches are interpreter/version-specific build artefacts.
 __pycache__/
@@ -52,3 +51,8 @@ __pycache__/
 !/data/policies_meta_wing_nes/**/logs/**
 !/data/policies_naca_wing_0012_dr/
 !/data/policies_naca_wing_0012_dr/**
+
+# Let the incorporated NekStatsPy snapshot use its own .gitignore. Broad DRL
+# patterns such as *DATA* must not hide its channel interpolation dependencies.
+!/post_processing/nekstat/
+!/post_processing/nekstat/**
