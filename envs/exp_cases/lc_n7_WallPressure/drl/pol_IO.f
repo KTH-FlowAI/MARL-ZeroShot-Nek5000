@@ -2,7 +2,8 @@ c==============================================
 c Embedded deterministic policy: on-the-fly binary recorder
 c
 c Writes the (observation, action, reward) trajectory of every agent to a
-c per-rank binary file, read back by post_processing/read_drlrec.py.
+c per-rank binary file, read back by
+c post_processing/scripts/read_drlrec.py.
 c
 c Three design points, because they are easy to get wrong:
 c
